@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">Удаление поста</h4>
+            </div>
+            <div class="card-body">
+                <p>Вы уверены, что хотите удалить пост <strong>{{ post.title }}</strong>? Это действие нельзя отменить.</p>
+                <p class="text-muted mb-4">Пост принадлежит боту {{ post.bot.name }} и будет навсегда удалён из сценариев.</p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                    <a href="{% url 'post_edit' post.pk %}" class="btn btn-secondary ms-2">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

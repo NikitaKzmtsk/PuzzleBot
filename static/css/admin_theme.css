@@ -1,0 +1,86 @@
+:root {
+    --pb-bg: #0f172a;
+    --pb-card: rgba(17, 28, 53, 0.7);
+    --pb-border: rgba(255, 255, 255, 0.1);
+    --pb-text: #e2e8f0;
+    --pb-accent: #5eead4;
+}
+
+body {
+    background: radial-gradient(circle at top, #1e1b4b, #0f172a 60%) !important;
+    color: var(--pb-text);
+    font-family: 'Inter', sans-serif;
+}
+
+#header {
+    background: rgba(15, 23, 42, 0.85);
+    border-bottom: 1px solid var(--pb-border);
+    backdrop-filter: blur(20px);
+    color: var(--pb-text);
+    padding: 15px 40px;
+}
+
+.pb-admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--pb-accent);
+}
+
+.module,
+.dashboard #content-main .module {
+    background: var(--pb-card);
+    border: 1px solid var(--pb-border);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(8, 15, 40, 0.4);
+    color: var(--pb-text);
+}
+
+.module h2,
+.module caption,
+.module caption a {
+    background: transparent;
+    color: var(--pb-accent);
+}
+
+.button,
+input[type=submit],
+input[type=button],
+button {
+    background: linear-gradient(135deg, #38bdf8, #5eead4);
+    border: none;
+    color: #0f172a;
+    font-weight: 600;
+    border-radius: 12px;
+    padding: 8px 18px;
+}
+
+fieldset {
+    border-radius: 16px;
+    border: 1px solid var(--pb-border) !important;
+    background: rgba(15, 23, 42, 0.5);
+}
+
+input, select, textarea {
+    background: rgba(15, 23, 42, 0.4);
+    border: 1px solid var(--pb-border);
+    color: var(--pb-text);
+    border-radius: 10px;
+}
+
+a {
+    color: var(--pb-accent);
+}
+
+#content {
+    padding: 30px;
+}
+
+.messagelist li {
+    background: rgba(94, 234, 212, 0.1);
+    border: 1px solid var(--pb-border);
+    color: var(--pb-text);
+}
+

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    {% if is_edit %}Редактирование сценария{% else %}Создание нового сценария{% endif %}
+                </h4>
+                {% if is_edit and scenario %}
+                <span class="badge bg-{% if scenario.is_active %}success{% else %}secondary{% endif %}">
+                    {{ scenario.is_active|yesno:"Активен,Отключен" }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+
+                    <hr>
+                    <h5>Шаги сценария</h5>
+                    <p class="text-muted">Укажите, какой пост и через сколько минут он должен уйти на каждом шаге.</p>
+
+                    {{ formset.non_form_errors }}
+                    {{ formset.management_form }}
+
+                    <div id="steps-formset">
+                        {% for step_form in formset %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                {% for hidden in step_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                {{ step_form|crispy }}
+                                {% if step_form.instance.pk %}
+                                <div class="form-check mt-2">
+                                    {{ step_form.DELETE }}
+                                    <label class="form-check-label">Удалить этот шаг</label>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="alert alert-light border text-muted">
+                        При сохранении пустые карточки будут проигнорированы. После создания можно вернуться и добавить ещё шаги.
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        {% if is_edit %}Сохранить изменения{% else %}Создать сценарий{% endif %}
+                    </button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary ms-2">Отмена</a>
+                    {% if is_edit and scenario %}
+                    <a href="{% url 'scenario_delete' scenario.pk %}" class="btn btn-outline-danger ms-2">Удалить</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

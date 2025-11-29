@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>Редактирование поста: {{ post.title }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <h5 class="mt-4">Кнопки</h5>
+                    {{ formset.management_form }}
+                    <div id="buttons-formset">
+                        {% for form in formset %}
+                            <div class="card mb-3 button-form">
+                                {{ form|crispy }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary mt-3">Сохранить изменения</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary mt-3">Отмена</a>
+                    <a href="{% url 'post_delete' post.pk %}" class="btn btn-outline-danger mt-3 ms-2">Удалить пост</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

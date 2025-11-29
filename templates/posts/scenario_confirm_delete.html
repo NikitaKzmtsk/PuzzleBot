@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">Удаление сценария</h4>
+            </div>
+            <div class="card-body">
+                <p>Удалить сценарий <strong>{{ scenario.name }}</strong>? Все шаги и очередь отправок будут удалены.</p>
+                {% if pending_deliveries %}
+                <div class="alert alert-warning">
+                    В очереди осталось {{ pending_deliveries }} сообщений. Они также будут удалены.
+                </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                    <a href="{% url 'scenario_start' scenario.pk %}" class="btn btn-secondary ms-2">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

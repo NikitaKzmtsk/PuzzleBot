@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4>Отправка поста</h4>
+            </div>
+            <div class="card-body">
+                <h5>{{ post.title }}</h5>
+                <p><strong>Бот:</strong> {{ bot.name }}</p>
+                <p><strong>Тип:</strong> {{ post.get_post_type_display }}</p>
+                <p><strong>Получателей:</strong> {{ users_count }} пользователей</p>
+                
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6>Предпросмотр:</h6>
+                        {% if post.post_type == 'text' %}
+                            <p>{{ post.content|linebreaks }}</p>
+                        {% elif post.post_type == 'image' and post.image %}
+                            <img src="{{ post.image.url }}" class="img-fluid mb-2" style="max-height: 200px;">
+                            <p>{{ post.content }}</p>
+                        {% elif post.post_type == 'video' and post.video %}
+                            <div class="ratio ratio-16x9 mb-2">
+                                <video controls class="w-100">
+                                    <source src="{{ post.video.url }}" type="video/mp4">
+                                    Ваш браузер не поддерживает тег video.
+                                </video>
+                            </div>
+                            <p>{{ post.content }}</p>
+                        {% elif post.post_type == 'document' and post.document %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-file"></i> Документ: {{ post.document.name }}
+                            </div>
+                            <p>{{ post.content }}</p>
+                        {% endif %}
+                        
+                        {% if post.buttons.all %}
+                        <hr>
+                        <h6>Кнопки:</h6>
+                        <div class="btn-group-vertical w-100">
+                            {% for button in post.buttons.all %}
+                                <button type="button" class="btn btn-outline-secondary text-start mb-1">
+                                    {{ button.text }} 
+                                    <small class="text-muted">({{ button.get_button_type_display }})</small>
+                                </button>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="alert {% if post.prevent_forwarding %}alert-warning{% else %}alert-info{% endif %}">
+                    <i class="fas fa-info-circle"></i>
+                    {% if post.prevent_forwarding %}
+                    <strong>Защита от пересылки включена</strong> - пользователи не смогут переслать это сообщение.<br>
+                    {% endif %}
+                    Пост будет отправлен всем {{ users_count }} пользователям бота {{ bot.name }}.
+                </div>
+                
+                <form method="post" action="{% url 'send_post_confirm' post.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-paper-plane"></i> Отправить пост {{ users_count }} пользователям
+                    </button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

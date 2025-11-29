@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">Запуск сценария</h4>
+                    <small class="text-muted">Сценарий: {{ scenario.name }}</small>
+                </div>
+                <span class="badge bg-{% if scenario.is_active %}success{% else %}secondary{% endif %}">
+                    {{ scenario.is_active|yesno:"Активен,Отключен" }}
+                </span>
+            </div>
+            <div class="card-body">
+                <p>{{ scenario.description|default:"Описание не задано" }}</p>
+
+                <div class="row text-center mb-4">
+                    <div class="col-6 col-md-4">
+                        <h5>{{ steps|length }}</h5>
+                        <small class="text-muted">Шагов</small>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <h5>{{ users_count }}</h5>
+                        <small class="text-muted">Пользователей бота</small>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <h5>{{ pending_count }}</h5>
+                        <small class="text-muted">В очереди</small>
+                    </div>
+                </div>
+
+                <h5>Шаги сценария</h5>
+                <ol class="list-group list-group-numbered mb-4">
+                    {% for step in steps %}
+                    <li class="list-group-item">
+                        <div class="fw-bold">{{ step.post.title }}</div>
+                        <div class="text-muted">
+                            Задержка после предыдущего шага: {{ step.delay_minutes }} мин.
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted">Шаги не настроены.</li>
+                    {% endfor %}
+                </ol>
+
+                <div class="alert alert-info">
+                    <p class="mb-1">
+                        После запуска отправки появятся задачи, которые автоматически обрабатываются фоновым воркером каждые {{ worker_interval }} секунд.
+                    </p>
+                    <p class="mb-0">Команда <code>python manage.py process_scenarios</code> остаётся доступной для ручного запуска при необходимости.</p>
+                </div>
+
+                <form method="post" class="d-flex flex-column flex-md-row align-items-start gap-2 flex-wrap">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success" {% if not scenario.is_active %}disabled{% endif %}>
+                        <i class="fas fa-play"></i> Поставить сценарий в очередь
+                    </button>
+                    <a href="{% url 'scenario_edit' scenario.pk %}" class="btn btn-outline-primary">
+                        <i class="fas fa-edit"></i> Редактировать
+                    </a>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary">Назад</a>
+                    <a href="{% url 'scenario_delete' scenario.pk %}" class="btn btn-outline-danger">
+                        <i class="fas fa-trash"></i> Удалить сценарий
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

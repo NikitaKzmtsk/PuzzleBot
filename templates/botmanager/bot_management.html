@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4>
+                    <i class="fas fa-robot"></i> Управление ботом: {{ bot.name }}
+                    {% if bot_info.ok %}
+                    <small class="text-muted">@{{ bot_info.result.username }}</small>
+                    {% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Информация о боте -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>
+                            <i class="fas fa-info-circle"></i> Информация о боте
+                            <form method="post" class="d-inline float-end">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="get_bot_info">
+                                <button type="submit" class="btn btn-sm btn-outline-info">
+                                    <i class="fas fa-sync"></i> Обновить
+                                </button>
+                            </form>
+                        </h5>
+                        {% if bot_info.ok %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <tr>
+                                    <th width="40%">ID бота:</th>
+                                    <td>{{ bot_info.result.id }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Имя:</th>
+                                    <td>{{ bot_info.result.first_name }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Username:</th>
+                                    <td>@{{ bot_info.result.username }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Токен:</th>
+                                    <td>
+                                        <code>{{ bot.token|truncatechars:25 }}</code>
+                                        <small class="text-muted d-block">(первые 25 символов)</small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Статус:</th>
+                                    <td>
+                                        {% if bot.is_active %}
+                                        <span class="badge bg-success">Активен</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">Неактивен</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Ошибка получения информации: {{ bot_info.error }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h5><i class="fas fa-chart-bar"></i> Статистика</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered">
+                                <tr>
+                                    <th width="40%">Пользователей:</th>
+                                    <td>
+                                        <span class="fs-5">{{ users_count }}</span>
+                                        {% if users_count == 0 %}
+                                        <small class="text-muted d-block">Бот еще не получал сообщений</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Обновлений:</th>
+                                    <td>
+                                        <span class="fs-5">{{ updates_count }}</span>
+                                        <small class="text-muted d-block">в очереди</small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Создан:</th>
+                                    <td>{{ bot.created_at|date:"d.m.Y H:i" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Режим работы -->
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <h5><i class="fas fa-satellite-dish"></i> Режим подключения</h5>
+                        <div class="card">
+                            <div class="card-body">
+                                <p class="mb-2">
+                                    Текущий режим: <span class="badge bg-info">Long Polling</span>
+                                </p>
+                                <p class="text-muted mb-0">
+                                    Webhook отключён. Запускайте команду <code>python manage.py run_bot</code>, чтобы бот слушал сообщения.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Тестирование бота -->
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <h5><i class="fas fa-vial"></i> Тестирование бота</h5>
+                        <div class="card">
+                            <div class="card-body">
+                                <p>Для тестирования функциональности бота используйте следующие инструменты:</p>
+                                
+                                <div class="btn-group mb-3">
+                                    <form method="post" class="d-inline me-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="test_bot_connection">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-network-wired"></i> Проверить подключение
+                                        </button>
+                                    </form>
+                                    
+                                    <form method="post" class="d-inline me-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="send_test_message">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-paper-plane"></i> Отправить тестовое сообщение
+                                        </button>
+                                    </form>
+                                    
+                                    <form method="post" class="d-inline me-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="get_updates">
+                                        <button type="submit" class="btn btn-info">
+                                            <i class="fas fa-sync"></i> Проверить обновления
+                                        </button>
+                                    </form>
+                                    
+                                    {% if updates_count > 0 %}
+                                    <form method="post" class="d-inline me-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="clear_updates">
+                                        <button type="submit" class="btn btn-warning">
+                                            <i class="fas fa-broom"></i> Очистить очередь ({{ updates_count }})
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="mt-3">
+                                    <h6><i class="fas fa-lightbulb"></i> Инструкция по тестированию:</h6>
+                                    <ol>
+                                        <li>Найдите бота в Telegram по username <strong>@{{ bot_info.result.username }}</strong></li>
+                                        <li>Напишите ему команду <code>/start</code></li>
+                                        <li>Вернитесь сюда и нажмите "Проверить обновления"</li>
+                                        <li>Вы должны увидеть ваше сообщение в списке ниже</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Последние обновления -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <h5>
+                            <i class="fas fa-list-alt"></i> Последние обновления
+                            <span class="badge bg-secondary">{{ updates_count }}</span>
+                        </h5>
+                        
+                        {% if updates %}
+                        <div class="card">
+                            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                                {% for update in updates %}
+                                <div class="border-bottom pb-2 mb-2">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            {% if update.type == 'message' %}
+                                            <div class="fw-bold">
+                                                <i class="fas fa-user"></i> 
+                                                {{ update.user.first_name }}
+                                                {% if update.user.username %}
+                                                <small class="text-muted">(@{{ update.user.username }})</small>
+                                                {% endif %}
+                                            </div>
+                                            <div class="mt-1">{{ update.text }}</div>
+                                            {% elif update.type == 'callback' %}
+                                            <div class="fw-bold">
+                                                <i class="fas fa-mouse-pointer"></i> 
+                                                Callback от {{ update.user.first_name }}
+                                            </div>
+                                            <div class="mt-1">
+                                                <code>{{ update.data }}</code>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-end">
+                                            <small class="text-muted">
+                                                ID: {{ update.update_id }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <p class="text-muted mb-0">
+                                    <i class="fas fa-inbox"></i><br>
+                                    Нет обновлений
+                                </p>
+                                <small class="text-muted">
+                                    Напишите боту в Telegram, чтобы увидеть сообщения здесь
+                                </small>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Навигация -->
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Назад к дашборду
+                            </a>
+                            <div>
+                                <a href="/admin/botmanager/telegrambot/{{ bot.id }}/change/" 
+                                   class="btn btn-outline-primary" target="_blank">
+                                    <i class="fas fa-edit"></i> Редактировать в админке
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

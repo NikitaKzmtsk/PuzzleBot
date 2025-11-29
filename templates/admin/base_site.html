@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="{% static 'css/admin_theme.css' %}">
+{% endblock %}
+
+{% block title %}Puzzlebot Admin{% endblock %}
+
+{% block branding %}
+<div class="pb-admin-brand">
+    <i class="fas fa-puzzle-piece"></i>
+    <span>Puzzlebot Admin</span>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+

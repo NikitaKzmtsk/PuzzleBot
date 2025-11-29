@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4>Создание нового поста</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <button type="submit" class="btn btn-primary mt-3">Создать пост</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-secondary mt-3">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const videoInput = document.getElementById("id_video");
+        if (videoInput) {
+            videoInput.setAttribute("accept", "video/mp4,video/*");
+        }
+    })();
+</script>
+{% endblock %}
