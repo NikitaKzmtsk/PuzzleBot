@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card register-card">
+            <div class="card-header">
+                <h4 class="text-center">Регистрация в Puzzlebot</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <button type="submit" class="btn btn-primary w-100 mt-3 register-btn">Зарегистрироваться</button>
+                </form>
+                <div class="text-center mt-3">
+                    <p>Уже есть аккаунт? <a href="{% url 'login' %}" class="login-link">Войти</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.register-card {
+    background: linear-gradient(135deg, rgba(30, 27, 75, 0.95), rgba(49, 46, 129, 0.9));
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.register-card .card-header {
+    background: transparent;
+    border-bottom: 2px solid rgba(139, 92, 246, 0.3);
+    padding: 1.5rem;
+}
+
+.register-card .card-header h4 {
+    color: #e5e7eb;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Стилизация полей ввода */
+.register-card .form-control {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    color: #1f2937;
+    transition: all 0.3s ease;
+}
+
+.register-card .form-control:focus {
+    background: rgba(255, 255, 255, 1);
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+    outline: none;
+}
+
+.register-card .form-control::placeholder {
+    color: #9ca3af;
+}
+
+/* Стилизация лейблов */
+.register-card label {
+    color: #e5e7eb;
+    font-weight: 500;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+/* Стилизация текста помощи */
+.register-card .form-text {
+    color: #9ca3af !important;
+    font-size: 13px;
+}
+
+/* Стилизация кнопки регистрации */
+.register-btn {
+    background: linear-gradient(135deg, #8b5cf6, #a855f7);
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+}
+
+.register-btn:hover {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+}
+
+.register-btn:active {
+    transform: translateY(0);
+}
+
+/* Стилизация ссылки входа */
+.login-link {
+    color: #a855f7;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: rgba(139, 92, 246, 0.1);
+}
+
+.login-link:hover {
+    color: #8b5cf6;
+    background: rgba(139, 92, 246, 0.2);
+    text-decoration: none;
+}
+
+/* Стилизация текста */
+.register-card .text-center p {
+    color: #d1d5db;
+    font-size: 15px;
+}
+
+/* Стилизация сообщений об ошибках */
+.register-card .invalid-feedback,
+.register-card .alert-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 6px;
+}
+
+.register-card .is-invalid {
+    border-color: rgba(239, 68, 68, 0.6) !important;
+}
+
+/* Анимация появления */
+.register-card {
+    animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}

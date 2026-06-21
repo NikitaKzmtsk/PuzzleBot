@@ -4,7 +4,7 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-6">
-        <div class="card">
+        <div class="card login-card">
             <div class="card-header">
                 <h4 class="text-center">Вход в Puzzlebot</h4>
             </div>
@@ -12,15 +12,141 @@
                 <form method="post">
                     {% csrf_token %}
                     {{ form|crispy }}
-                    <button type="submit" class="btn btn-primary w-100 mt-3">Войти</button>
+                    <button type="submit" class="btn btn-primary w-100 mt-3 login-btn">Войти</button>
                 </form>
                 {% if form.errors %}
                 <div class="alert alert-danger mt-3">
                     Неверное имя пользователя или пароль.
                 </div>
                 {% endif %}
+                <div class="text-center mt-3">
+                    <p>Нет аккаунта? <a href="{% url 'register' %}" class="register-link">Зарегистрироваться</a></p>
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+.login-card {
+    background: linear-gradient(135deg, rgba(30, 27, 75, 0.95), rgba(49, 46, 129, 0.9));
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.login-card .card-header {
+    background: transparent;
+    border-bottom: 2px solid rgba(139, 92, 246, 0.3);
+    padding: 1.5rem;
+}
+
+.login-card .card-header h4 {
+    color: #e5e7eb;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Стилизация полей ввода */
+.login-card .form-control {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    color: #1f2937;
+    transition: all 0.3s ease;
+}
+
+.login-card .form-control:focus {
+    background: rgba(255, 255, 255, 1);
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+    outline: none;
+}
+
+.login-card .form-control::placeholder {
+    color: #9ca3af;
+}
+
+/* Стилизация лейблов */
+.login-card label {
+    color: #e5e7eb;
+    font-weight: 500;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+/* Стилизация кнопки входа */
+.login-btn {
+    background: linear-gradient(135deg, #8b5cf6, #a855f7);
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+}
+
+.login-btn:hover {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+}
+
+.login-btn:active {
+    transform: translateY(0);
+}
+
+/* Стилизация ссылки регистрации */
+.register-link {
+    color: #a855f7;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    padding: 4px 12px;
+    border-radius: 6px;
+    background: rgba(139, 92, 246, 0.1);
+}
+
+.register-link:hover {
+    color: #8b5cf6;
+    background: rgba(139, 92, 246, 0.2);
+    text-decoration: none;
+}
+
+/* Стилизация текста "Нет аккаунта?" */
+.login-card .text-center p {
+    color: #d1d5db;
+    font-size: 15px;
+}
+
+/* Стилизация сообщений об ошибках */
+.login-card .alert-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    border-radius: 12px;
+}
+
+/* Анимация появления */
+.login-card {
+    animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
 {% endblock %}

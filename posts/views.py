@@ -1,7 +1,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import logout, login
+from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Count, Max, Q
 from django.conf import settings
 
@@ -9,7 +10,25 @@ from .models import Post, Scenario, ScenarioDelivery
 from botmanager.models import TelegramBot, BotUser
 from .forms import PostForm, ButtonFormSet, ScenarioForm, ScenarioStepFormSet
 from .services import schedule_scenario_for_users
+from botmanager.analytics import get_dashboard_summary
 import json
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f'Добро пожаловать, {user.username}! Аккаунт успешно создан.')
+            return redirect('dashboard')
+    else:
+        form = UserCreationForm()
+    
+    return render(request, 'registration/register.html', {'form': form})
 
 
 @login_required
@@ -29,6 +48,9 @@ def dashboard(request):
         last_sent=Max('deliveries__sent_at'),
     )
     
+    # Получаем сводную статистику
+    summary = get_dashboard_summary(request.user)
+    
     print(f"Bots count: {bots.count()}")
     print(f"Posts count: {posts.count()}")
     print(f"Scenarios count: {scenarios.count()}")
@@ -37,6 +59,7 @@ def dashboard(request):
         'bots': bots,
         'posts': posts,
         'scenarios': scenarios,
+        'summary': summary,
     }
     return render(request, 'posts/dashboard.html', context)
 
@@ -44,10 +67,73 @@ def dashboard(request):
 def post_create(request):
     if request.method == 'POST':
         form = PostForm(request.POST, request.FILES, user=request.user)
+        
+        # Отладка: выводим что пришло в request.FILES
+        print("=== POST CREATE DEBUG ===")
+        print(f"request.FILES keys: {list(request.FILES.keys())}")
+        print(f"images count: {len(request.FILES.getlist('images'))}")
+        print(f"videos count: {len(request.FILES.getlist('videos'))}")
+        print(f"documents count: {len(request.FILES.getlist('documents'))}")
+        
         if form.is_valid():
             post = form.save()
-            messages.success(request, 'Пост успешно создан!')
+            
+            # Обработка множественных файлов напрямую из request.FILES
+            from .models import PostMedia
+            order = 0
+            total_files = 0
+            
+            # Обработка изображений
+            images = request.FILES.getlist('images')
+            print(f"Processing {len(images)} images")
+            for img in images[:10]:  # Максимум 10 файлов
+                print(f"Creating PostMedia for image: {img.name}")
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='image',
+                    file=img,
+                    order=order
+                )
+                order += 1
+                total_files += 1
+            
+            # Обработка видео
+            videos = request.FILES.getlist('videos')
+            print(f"Processing {len(videos)} videos")
+            for video in videos[:10]:
+                print(f"Creating PostMedia for video: {video.name}")
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='video',
+                    file=video,
+                    order=order
+                )
+                order += 1
+                total_files += 1
+            
+            # Обработка документов
+            documents = request.FILES.getlist('documents')
+            print(f"Processing {len(documents)} documents")
+            for doc in documents[:10]:
+                print(f"Creating PostMedia for document: {doc.name}")
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='document',
+                    file=doc,
+                    order=order
+                )
+                order += 1
+                total_files += 1
+            
+            print(f"Total files created: {total_files}")
+            
+            if total_files > 0:
+                messages.success(request, f'Пост успешно создан! Загружено {total_files} файлов.')
+            else:
+                messages.success(request, 'Пост успешно создан!')
             return redirect('post_edit', pk=post.pk)
+        else:
+            print(f"Form errors: {form.errors}")
     else:
         form = PostForm(user=request.user)
     
@@ -61,11 +147,66 @@ def post_edit(request, pk):
         form = PostForm(request.POST, request.FILES, instance=post, user=request.user)
         formset = ButtonFormSet(request.POST, instance=post)
         
+        # Отладка
+        print("=== POST EDIT DEBUG ===")
+        print(f"request.FILES keys: {list(request.FILES.keys())}")
+        print(f"images count: {len(request.FILES.getlist('images'))}")
+        print(f"videos count: {len(request.FILES.getlist('videos'))}")
+        print(f"documents count: {len(request.FILES.getlist('documents'))}")
+        
         if form.is_valid() and formset.is_valid():
             form.save()
             formset.save()
-            messages.success(request, 'Пост успешно обновлен!')
+            
+            # Обработка новых медиа-файлов
+            from .models import PostMedia
+            order = post.media_files.count()  # Продолжаем нумерацию
+            total_new_files = 0
+            
+            # Обработка изображений
+            images = request.FILES.getlist('images')
+            for img in images[:10]:
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='image',
+                    file=img,
+                    order=order
+                )
+                order += 1
+                total_new_files += 1
+            
+            # Обработка видео
+            videos = request.FILES.getlist('videos')
+            for video in videos[:10]:
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='video',
+                    file=video,
+                    order=order
+                )
+                order += 1
+                total_new_files += 1
+            
+            # Обработка документов
+            documents = request.FILES.getlist('documents')
+            for doc in documents[:10]:
+                PostMedia.objects.create(
+                    post=post,
+                    media_type='document',
+                    file=doc,
+                    order=order
+                )
+                order += 1
+                total_new_files += 1
+            
+            if total_new_files > 0:
+                messages.success(request, f'Пост обновлен! Добавлено {total_new_files} новых файлов.')
+            else:
+                messages.success(request, 'Пост успешно обновлен!')
             return redirect('dashboard')
+        else:
+            print(f"Form errors: {form.errors}")
+            print(f"Formset errors: {formset.errors}")
     else:
         form = PostForm(instance=post, user=request.user)
         formset = ButtonFormSet(instance=post)
@@ -106,29 +247,59 @@ def send_post(request, pk):
 
 @login_required
 def send_post_confirm(request, pk):
+    from botmanager.analytics import record_message_sent
+    import logging
+    
+    logger = logging.getLogger(__name__)
+    
     post = get_object_or_404(Post, pk=pk, bot__owner=request.user)
     bot = post.bot
     
     if request.method == 'POST':
         # Получаем всех пользователей бота
         users = BotUser.objects.filter(bot=bot)
+        
+        if users.count() == 0:
+            messages.error(request, 'У бота нет подписчиков! Напишите боту /start в Telegram, чтобы добавить себя как пользователя.')
+            return redirect('dashboard')
+        
         sent_count = 0
         error_count = 0
+        errors_detail = []
+        
+        logger.info(f"=== SENDING POST #{post.id} ===")
+        logger.info(f"Post title: {post.title}")
+        logger.info(f"Bot: {bot.name}")
+        logger.info(f"Users count: {users.count()}")
+        logger.info(f"Media files count: {post.media_files.count()}")
         
         # Отправляем пост каждому пользователю
         for user in users:
+            logger.info(f"Sending to user {user.telegram_id}...")
             result = bot.send_post(user.telegram_id, post)
+            logger.info(f"Result: {result}")
+            
             if result.get('ok'):
                 sent_count += 1
+                # Записываем статистику отправки
+                record_message_sent(bot, count=1)
             else:
                 error_count += 1
-                # Логируем ошибки
-                print(f"Error sending to {user.telegram_id}: {result.get('error')}")
+                error_msg = result.get('description', result.get('error', 'Unknown error'))
+                
+                # Специальная обработка ошибки "chat not found"
+                if 'chat not found' in error_msg.lower():
+                    error_msg = f"Пользователь {user.telegram_id} не найден (возможно, удалил бота или это тестовый ID)"
+                
+                errors_detail.append(f"• {user.telegram_id}: {error_msg}")
+                logger.error(f"Error sending to {user.telegram_id}: {error_msg}")
+                print(f"Error sending to {user.telegram_id}: {error_msg}")
         
         if sent_count > 0:
             messages.success(request, f'Пост отправлен {sent_count} пользователям!')
         if error_count > 0:
-            messages.warning(request, f'Не удалось отправить {error_count} пользователям')
+            error_details = '<br>'.join(errors_detail[:5])  # Показываем первые 5 ошибок
+            messages.error(request, f'Не удалось отправить {error_count} пользователям:<br>{error_details}')
         
         return redirect('dashboard')
     
@@ -332,3 +503,17 @@ def logout_view(request):
     logout(request)
     messages.info(request, 'Вы вышли из Puzzlebot.')
     return redirect('login')
+
+
+@login_required
+def delete_media(request, media_id):
+    """Удаление медиа-файла"""
+    from django.http import JsonResponse
+    from .models import PostMedia
+    
+    try:
+        media = get_object_or_404(PostMedia, pk=media_id, post__bot__owner=request.user)
+        media.delete()
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})

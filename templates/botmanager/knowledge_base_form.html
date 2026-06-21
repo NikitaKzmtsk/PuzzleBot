@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Редактирование{% else %}Создание{% endif %} записи - {{ bot.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">{% if is_edit %}✏️ Редактирование записи{% else %}➕ Новая запись{% endif %}</h1>
+            <p class="text-muted mb-0">{{ bot.name }}</p>
+        </div>
+        <div>
+            <a href="{% url 'knowledge_base_list' bot.id %}" class="btn btn-outline-secondary">
+                ← Назад к списку
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">{{ form.question.label }}</label>
+                                {{ form.question }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.category.label }}</label>
+                                {{ form.category }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.keywords.label }}</label>
+                            {{ form.keywords }}
+                            <div class="form-text">{{ form.keywords.help_text }}</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.answer.label }}</label>
+                            {{ form.answer }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.answer_variant_b.label }}</label>
+                            {{ form.answer_variant_b }}
+                            <div class="form-text">{{ form.answer_variant_b.help_text }}</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.tags.label }}</label>
+                            {{ form.tags }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.priority.label }}</label>
+                                {{ form.priority }}
+                                <div class="form-text">{{ form.priority.help_text }}</div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="form-check form-switch mt-2">
+                                    {{ form.is_active }}
+                                    <label class="form-check-label" for="{{ form.is_active.id_for_label }}">
+                                        {{ form.is_active.label }}
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="form-check form-switch mt-2">
+                                    {{ form.exact_match }}
+                                    <label class="form-check-label" for="{{ form.exact_match.id_for_label }}">
+                                        {{ form.exact_match.label }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ form.ab_test_enabled }}
+                                <label class="form-check-label" for="{{ form.ab_test_enabled.id_for_label }}">
+                                    {{ form.ab_test_enabled.label }}
+                                </label>
+                            </div>
+                            <div class="form-text">{{ form.ab_test_enabled.help_text }}</div>
+                        </div>
+
+                        {% if is_edit and item.use_count > 0 %}
+                        <div class="alert alert-info">
+                            📊 Статистика: использовано <strong>{{ item.use_count }}</strong> раз
+                            {% if item.ab_test_enabled %}
+                            | Вариант A: {{ item.variant_a_count }} | Вариант B: {{ item.variant_b_count }}
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                {% if is_edit %}Сохранить изменения{% else %}Создать запись{% endif %}
+                            </button>
+                            <a href="{% url 'knowledge_base_list' bot.id %}" class="btn btn-outline-secondary">Отмена</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">💡 Подсказки</h6>
+                </div>
+                <div class="card-body">
+                    <h6>Ключевые слова</h6>
+                    <p class="small text-muted">
+                        Указывайте слова, которые пользователи могут использовать в своих вопросах.
+                        Чем больше ключевых слов совпадёт, тем выше будет рейтинг ответа.
+                    </p>
+
+                    <h6>Приоритет</h6>
+                    <p class="small text-muted">
+                        Записи с более высоким приоритетом предлагаются первыми.
+                        Используйте это для важных ответов.
+                    </p>
+
+                    <h6>Точное совпадение</h6>
+                    <p class="small text-muted">
+                        Если включено, ответ сработает только при полном совпадении текста.
+                        Полезно для команд типа "/start" или "помощь".
+                    </p>
+
+                    <h6>A/B тестирование</h6>
+                    <p class="small text-muted">
+                        Позволяет случайно показывать разные варианты ответов для сбора статистики.
+                        Заполните оба варианта ответа.
+                    </p>
+
+                    <h6>Теги</h6>
+                    <p class="small text-muted">
+                        Используйте теги для группировки и быстрой фильтрации записей.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">🧪 Быстрый тест</h6>
+                </div>
+                <div class="card-body">
+                    <input type="text" class="form-control mb-2" id="quick_test" placeholder="Введите запрос...">
+                    <button class="btn btn-sm btn-outline-primary w-100" id="quick_test_btn">Проверить совпадение</button>
+                    <div id="quick_result" class="mt-2 small"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('quick_test_btn').addEventListener('click', function() {
+    const query = document.getElementById('quick_test').value;
+    const keywords = document.getElementById('id_keywords').value;
+    
+    if (!query) return;
+    
+    const keywordList = keywords.split(',').map(k => k.trim().toLowerCase());
+    const queryLower = query.toLowerCase();
+    
+    let matches = 0;
+    keywordList.forEach(kw => {
+        if (kw && queryLower.includes(kw)) matches++;
+    });
+    
+    const resultDiv = document.getElementById('quick_result');
+    if (keywordList.filter(k => k).length === 0) {
+        resultDiv.innerHTML = '<span class="text-warning">Добавьте ключевые слова</span>';
+    } else if (matches > 0) {
+        resultDiv.innerHTML = `<span class="text-success">✅ Совпало ${matches} ключевых слов</span>`;
+    } else {
+        resultDiv.innerHTML = '<span class="text-danger">❌ Нет совпадений</span>';
+    }
+});
+</script>
+{% endblock %}

@@ -9,9 +9,83 @@
                 <h4>Редактирование поста: {{ post.title }}</h4>
             </div>
             <div class="card-body">
+                <!-- Показываем загруженные медиа-файлы -->
+                {% if post.media_files.exists %}
+                <div class="mb-4">
+                    <h5>Загруженные медиа-файлы</h5>
+                    <div class="row">
+                        {% for media in post.media_files.all %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body text-center position-relative">
+                                    <!-- Кнопка удаления -->
+                                    <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2" 
+                                            onclick="deleteMedia({{ media.id }})" title="Удалить">
+                                        ✕
+                                    </button>
+                                    
+                                    {% if media.media_type == 'image' %}
+                                        <img src="{{ media.file.url }}" class="img-fluid rounded mb-2" style="max-height: 150px; object-fit: cover;">
+                                        <p class="mb-0"><small>🖼️ Изображение</small></p>
+                                    {% elif media.media_type == 'video' %}
+                                        <video controls class="w-100 rounded mb-2" style="max-height: 150px;">
+                                            <source src="{{ media.file.url }}" type="video/mp4">
+                                        </video>
+                                        <p class="mb-0"><small>🎥 Видео</small></p>
+                                    {% elif media.media_type == 'document' %}
+                                        <div class="mb-2" style="font-size: 48px;">📄</div>
+                                        <p class="mb-0"><small>📄 Документ</small></p>
+                                    {% endif %}
+                                    <p class="mb-0"><small class="text-muted">{{ media.file.name|slice:"13:" }}</small></p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-4">
+                    <i class="bi bi-info-circle"></i> К этому посту не прикреплены медиа-файлы
+                </div>
+                {% endif %}
+                
                 <form method="post" enctype="multipart/form-data">
                     {% csrf_token %}
                     {{ form|crispy }}
+                    
+                    <!-- Поля для загрузки новых файлов -->
+                    <h5 class="mt-4">Добавить новые медиа-файлы</h5>
+                    
+                    <div class="mb-4">
+                        <!-- Скрытые инпуты -->
+                        <input type="file" name="images" id="id_images" class="form-control" accept="image/*" multiple style="display: none;">
+                        <input type="file" name="videos" id="id_videos" class="form-control" accept="video/*" multiple style="display: none;">
+                        <input type="file" name="documents" id="id_documents" class="form-control" multiple style="display: none;">
+                        
+                        <!-- Кнопки выбора файлов -->
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('id_images').click()">
+                                📷 Выбрать изображения
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('id_videos').click()">
+                                🎥 Выбрать видео
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('id_documents').click()">
+                                📄 Выбрать документы
+                            </button>
+                        </div>
+                        
+                        <small class="form-text text-muted d-block mb-3">Можно выбрать до 10 файлов каждого типа</small>
+                        
+                        <!-- Превью изображений -->
+                        <div id="images-preview" class="mt-3 d-flex flex-wrap gap-2"></div>
+                        
+                        <!-- Превью видео -->
+                        <div id="videos-preview" class="mt-3 d-flex flex-wrap gap-2"></div>
+                        
+                        <!-- Превью документов -->
+                        <div id="documents-preview" class="mt-3"></div>
+                    </div>
                     <h5 class="mt-4">Кнопки</h5>
                     {{ formset.management_form }}
                     <div id="buttons-formset">
@@ -30,4 +104,281 @@
         </div>
     </div>
 </div>
+
+<script>
+// Функция удаления медиа-файла
+function deleteMedia(mediaId) {
+    if (!confirm('Удалить этот файл?')) {
+        return;
+    }
+    
+    fetch(`/posts/media/${mediaId}/delete/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Ошибка при удалении файла');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при удалении файла');
+    });
+}
+
+// Хранилища для выбранных файлов
+let selectedImages = [];
+let selectedVideos = [];
+let selectedDocuments = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    const imagesInput = document.getElementById('id_images');
+    const videosInput = document.getElementById('id_videos');
+    const documentsInput = document.getElementById('id_documents');
+    
+    // Обработка изображений
+    imagesInput.addEventListener('change', function(e) {
+        const newFiles = Array.from(e.target.files);
+        newFiles.forEach(file => {
+            if (file.type.startsWith('image/') && selectedImages.length < 10) {
+                selectedImages.push(file);
+            }
+        });
+        updateImagesPreview();
+        updateImagesInput();
+    });
+    
+    // Обработка видео
+    videosInput.addEventListener('change', function(e) {
+        const newFiles = Array.from(e.target.files);
+        newFiles.forEach(file => {
+            if (file.type.startsWith('video/') && selectedVideos.length < 10) {
+                selectedVideos.push(file);
+            }
+        });
+        updateVideosPreview();
+        updateVideosInput();
+    });
+    
+    // Обработка документов
+    documentsInput.addEventListener('change', function(e) {
+        const newFiles = Array.from(e.target.files);
+        newFiles.forEach(file => {
+            if (selectedDocuments.length < 10) {
+                selectedDocuments.push(file);
+            }
+        });
+        updateDocumentsPreview();
+        updateDocumentsInput();
+    });
+});
+
+function updateImagesPreview() {
+    const preview = document.getElementById('images-preview');
+    preview.innerHTML = '';
+    
+    selectedImages.forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const div = document.createElement('div');
+            div.className = 'position-relative';
+            div.innerHTML = `
+                <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" 
+                        onclick="removeImage(${index})" style="z-index: 10; padding: 2px 6px;">✕</button>
+                <img src="${e.target.result}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;" class="border">
+                <small class="d-block text-center mt-1">${file.name.substring(0, 12)}...</small>
+            `;
+            preview.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+    });
+    
+    if (selectedImages.length > 0) {
+        const info = document.createElement('div');
+        info.className = 'alert alert-success mt-2 w-100';
+        info.innerHTML = `<strong>✓ Выбрано изображений: ${selectedImages.length}</strong>`;
+        preview.appendChild(info);
+    }
+}
+
+function updateVideosPreview() {
+    const preview = document.getElementById('videos-preview');
+    preview.innerHTML = '';
+    
+    selectedVideos.forEach((file, index) => {
+        const div = document.createElement('div');
+        div.className = 'position-relative';
+        div.innerHTML = `
+            <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" 
+                    onclick="removeVideo(${index})" style="z-index: 10; padding: 2px 6px;">✕</button>
+            <video style="width: 150px; height: 100px; object-fit: cover; border-radius: 8px;" class="border" controls>
+                <source src="${URL.createObjectURL(file)}" type="${file.type}">
+            </video>
+            <small class="d-block text-center mt-1">${file.name.substring(0, 12)}...</small>
+        `;
+        preview.appendChild(div);
+    });
+    
+    if (selectedVideos.length > 0) {
+        const info = document.createElement('div');
+        info.className = 'alert alert-success mt-2 w-100';
+        info.innerHTML = `<strong>✓ Выбрано видео: ${selectedVideos.length}</strong>`;
+        preview.appendChild(info);
+    }
+}
+
+function updateDocumentsPreview() {
+    const preview = document.getElementById('documents-preview');
+    preview.innerHTML = '';
+    
+    if (selectedDocuments.length > 0) {
+        const list = document.createElement('ul');
+        list.className = 'list-group';
+        
+        selectedDocuments.forEach((file, index) => {
+            const item = document.createElement('li');
+            item.className = 'list-group-item d-flex justify-content-between align-items-center';
+            item.innerHTML = `
+                <span>📄 ${file.name}</span>
+                <div>
+                    <span class="badge bg-primary rounded-pill me-2">${(file.size / 1024).toFixed(2)} KB</span>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeDocument(${index})">✕</button>
+                </div>
+            `;
+            list.appendChild(item);
+        });
+        
+        preview.appendChild(list);
+        
+        const info = document.createElement('div');
+        info.className = 'alert alert-success mt-2';
+        info.innerHTML = `<strong>✓ Выбрано документов: ${selectedDocuments.length}</strong>`;
+        preview.appendChild(info);
+    }
+}
+
+function updateImagesInput() {
+    const dataTransfer = new DataTransfer();
+    selectedImages.forEach(file => dataTransfer.items.add(file));
+    document.getElementById('id_images').files = dataTransfer.files;
+}
+
+function updateVideosInput() {
+    const dataTransfer = new DataTransfer();
+    selectedVideos.forEach(file => dataTransfer.items.add(file));
+    document.getElementById('id_videos').files = dataTransfer.files;
+}
+
+function updateDocumentsInput() {
+    const dataTransfer = new DataTransfer();
+    selectedDocuments.forEach(file => dataTransfer.items.add(file));
+    document.getElementById('id_documents').files = dataTransfer.files;
+}
+
+function removeImage(index) {
+    selectedImages.splice(index, 1);
+    updateImagesPreview();
+    updateImagesInput();
+}
+
+function removeVideo(index) {
+    selectedVideos.splice(index, 1);
+    updateVideosPreview();
+    updateVideosInput();
+}
+
+function removeDocument(index) {
+    selectedDocuments.splice(index, 1);
+    updateDocumentsPreview();
+    updateDocumentsInput();
+}
+</script>
+
+<style>
+/* Стилизация чекбокса для crispy forms */
+.form-check {
+    position: relative;
+    padding-left: 0 !important;
+}
+
+.form-check input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+.form-check-label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(168, 85, 247, 0.05));
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    margin-bottom: 0 !important;
+}
+
+.form-check-label:hover {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(168, 85, 247, 0.1));
+    border-color: rgba(139, 92, 246, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.2);
+}
+
+.form-check-label::before {
+    content: '';
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(139, 92, 246, 0.5);
+    border-radius: 6px;
+    margin-right: 12px;
+    position: relative;
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.05);
+    flex-shrink: 0;
+    display: inline-block;
+}
+
+.form-check-label::after {
+    content: '✓';
+    position: absolute;
+    left: 19px;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    transition: transform 0.2s ease;
+}
+
+.form-check input[type="checkbox"]:checked + .form-check-label::before {
+    background: linear-gradient(135deg, #8b5cf6, #a855f7);
+    border-color: #8b5cf6;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+}
+
+.form-check input[type="checkbox"]:checked + .form-check-label::after {
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.form-check input[type="checkbox"]:checked + .form-check-label {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(168, 85, 247, 0.15));
+    border-color: rgba(139, 92, 246, 0.6);
+}
+
+.form-check input[type="checkbox"]:focus + .form-check-label {
+    outline: 2px solid rgba(139, 92, 246, 0.5);
+    outline-offset: 2px;
+}
+</style>
 {% endblock %}

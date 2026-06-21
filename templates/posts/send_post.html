@@ -10,30 +10,38 @@
             <div class="card-body">
                 <h5>{{ post.title }}</h5>
                 <p><strong>Бот:</strong> {{ bot.name }}</p>
-                <p><strong>Тип:</strong> {{ post.get_post_type_display }}</p>
                 <p><strong>Получателей:</strong> {{ users_count }} пользователей</p>
                 
                 <div class="card mb-3">
                     <div class="card-body">
                         <h6>Предпросмотр:</h6>
-                        {% if post.post_type == 'text' %}
-                            <p>{{ post.content|linebreaks }}</p>
-                        {% elif post.post_type == 'image' and post.image %}
-                            <img src="{{ post.image.url }}" class="img-fluid mb-2" style="max-height: 200px;">
-                            <p>{{ post.content }}</p>
-                        {% elif post.post_type == 'video' and post.video %}
-                            <div class="ratio ratio-16x9 mb-2">
-                                <video controls class="w-100">
-                                    <source src="{{ post.video.url }}" type="video/mp4">
-                                    Ваш браузер не поддерживает тег video.
-                                </video>
+                        
+                        <!-- Показываем медиа-файлы -->
+                        {% if post.media_files.exists %}
+                        <div class="mb-3">
+                            <div class="row">
+                                {% for media in post.media_files.all %}
+                                <div class="col-md-4 mb-2">
+                                    {% if media.media_type == 'image' %}
+                                        <img src="{{ media.file.url }}" class="img-fluid rounded" style="max-height: 150px; width: 100%; object-fit: cover;">
+                                    {% elif media.media_type == 'video' %}
+                                        <video controls class="w-100 rounded" style="max-height: 150px;">
+                                            <source src="{{ media.file.url }}" type="video/mp4">
+                                        </video>
+                                    {% elif media.media_type == 'document' %}
+                                        <div class="alert alert-secondary mb-0">
+                                            <i class="fas fa-file"></i> {{ media.file.name|slice:"13:" }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
                             </div>
-                            <p>{{ post.content }}</p>
-                        {% elif post.post_type == 'document' and post.document %}
-                            <div class="alert alert-info">
-                                <i class="fas fa-file"></i> Документ: {{ post.document.name }}
-                            </div>
-                            <p>{{ post.content }}</p>
+                        </div>
+                        {% endif %}
+                        
+                        <!-- Текст поста -->
+                        {% if post.content %}
+                        <p>{{ post.content|linebreaks }}</p>
                         {% endif %}
                         
                         {% if post.buttons.all %}

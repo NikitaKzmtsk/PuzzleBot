@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">🔄 Статус Long Polling</h4>
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm">← Назад</a>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <strong>💡 Long Polling</strong> — режим работы бота, при котором сервер постоянно опрашивает Telegram API на наличие новых сообщений. 
+                    Боты автоматически запускаются при старте Django сервера.
+                </div>
+
+                {% if bots_status %}
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Бот</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in bots_status %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.bot.name }}</strong>
+                                <br>
+                                <small class="text-muted">ID: {{ item.bot.id }}</small>
+                            </td>
+                            <td>
+                                {% if item.running %}
+                                <span class="badge bg-success">🟢 Работает</span>
+                                {% else %}
+                                <span class="badge bg-secondary">⚪ Остановлен</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="post" action="{% url 'bot_management' item.bot.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if item.running %}
+                                    <button type="submit" name="action" value="stop_polling" class="btn btn-warning btn-sm">
+                                        🛑 Остановить
+                                    </button>
+                                    <button type="submit" name="action" value="restart_polling" class="btn btn-info btn-sm">
+                                        🔄 Перезапустить
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" name="action" value="start_polling" class="btn btn-success btn-sm">
+                                        ▶️ Запустить
+                                    </button>
+                                    {% endif %}
+                                </form>
+                                <a href="{% url 'bot_management' item.bot.id %}" class="btn btn-outline-primary btn-sm">
+                                    ⚙️ Управление
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="alert alert-warning">
+                    У вас нет активных ботов. <a href="{% url 'bot_create' %}">Создайте бота</a>.
+                </div>
+                {% endif %}
+
+                <hr>
+                <h5>📖 Как это работает</h5>
+                <ul>
+                    <li>При запуске <code>python manage.py runserver</code> автоматически запускается polling для всех активных ботов</li>
+                    <li>Каждый бот работает в отдельном фоновом потоке</li>
+                    <li>Сообщения обрабатываются в реальном времени без необходимости настройки webhook</li>
+                    <li>Идеально для локальной разработки и тестирования</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

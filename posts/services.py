@@ -116,6 +116,11 @@ def process_due_deliveries(
                 delivery.error_message = ''
                 delivery.save(update_fields=['status', 'sent_at', 'error_message', 'updated_at'])
                 successes += 1
+                
+                # Записываем статистику отправки
+                from botmanager.analytics import record_message_sent
+                record_message_sent(bot, count=1)
+                
                 if log_fn:
                     log_fn("   ✅ Успех")
                 else:

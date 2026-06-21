@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h4>⚠️ Удаление пользователя</h4>
+            </div>
+            <div class="card-body">
+                <p>Вы уверены, что хотите удалить пользователя?</p>
+                
+                <div class="alert alert-secondary">
+                    <strong>Telegram ID:</strong> {{ bot_user.telegram_id }}<br>
+                    {% if bot_user.username %}<strong>Username:</strong> @{{ bot_user.username }}<br>{% endif %}
+                    <strong>Имя:</strong> {{ bot_user.first_name }} {{ bot_user.last_name }}
+                </div>
+                
+                <p class="text-muted">Пользователь будет удалён из базы данных. Если он снова напишет боту /start, он будет зарегистрирован заново.</p>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger">🗑️ Удалить</button>
+                        <a href="{% url 'bot_users_list' bot.id %}" class="btn btn-secondary">Отмена</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

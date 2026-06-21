@@ -3,10 +3,10 @@
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-8">
+    <div class="col-md-10">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">Интеграция с Bitrix24</h4>
+                <h4 class="mb-0">🔗 Интеграция с Bitrix24</h4>
                 {% if integration and integration.is_active %}
                 <span class="badge bg-success">Активна</span>
                 {% else %}
@@ -14,13 +14,96 @@
                 {% endif %}
             </div>
             <div class="card-body">
-                <p class="text-muted">Укажите webhook URL метода <code>crm.lead.add</code>, который можно получить в настройках Bitrix24.</p>
+                <!-- Инструкция -->
+                <div class="alert alert-info">
+                    <h6>📋 Как получить Webhook URL:</h6>
+                    <ol class="mb-0">
+                        <li>Откройте ваш Bitrix24 портал</li>
+                        <li>Перейдите в <strong>Приложения → Вебхуки → Входящий вебхук</strong></li>
+                        <li>Нажмите <strong>"Добавить вебхук"</strong></li>
+                        <li>В разделе <strong>"Настройка прав"</strong> выберите: <code>CRM (crm)</code></li>
+                        <li>Скопируйте базовый URL (например: <code>https://ваш-домен.bitrix24.ru/rest/1/токен/</code>)</li>
+                        <li><em>Метод crm.lead.add будет добавлен автоматически</em></li>
+                    </ol>
+                </div>
+
+                <!-- Форма настроек -->
                 <form method="post">
                     {% csrf_token %}
                     {{ form|crispy }}
-                    <button type="submit" class="btn btn-primary mt-3">Сохранить</button>
-                    <a href="{% url 'dashboard' %}" class="btn btn-secondary mt-3">Назад</a>
+                    
+                    <div class="d-flex gap-2 mt-3 flex-wrap">
+                        <button type="submit" class="btn btn-primary">
+                            💾 Сохранить
+                        </button>
+                        
+                        {% if integration and integration.webhook_url %}
+                        <button type="submit" name="action" value="test_connection" class="btn btn-outline-success">
+                            🔌 Проверить подключение
+                        </button>
+                        {% endif %}
+                        
+                        <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                            ← Назад
+                        </a>
+                    </div>
                 </form>
+
+                {% if integration %}
+                <!-- Статус интеграции -->
+                <hr class="my-4">
+                <h5>📊 Статус интеграции</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Название:</strong></td>
+                                <td>{{ integration.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Тип CRM:</strong></td>
+                                <td>{{ integration.get_crm_type_display }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Статус:</strong></td>
+                                <td>
+                                    {% if integration.is_active %}
+                                    <span class="text-success">✅ Активна</span>
+                                    {% else %}
+                                    <span class="text-muted">⏸️ Неактивна</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Последняя синхронизация:</strong></td>
+                                <td>
+                                    {% if integration.last_synced_at %}
+                                    {{ integration.last_synced_at|date:"d.m.Y H:i" }}
+                                    {% else %}
+                                    <span class="text-muted">Ещё не было</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Создано:</strong></td>
+                                <td>{{ integration.created_at|date:"d.m.Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </div>
+                {% endif %}
+
+                <!-- Пример URL -->
+                <hr class="my-4">
+                <h5>📝 Пример Webhook URL</h5>
+                <div class="bg-dark text-light p-3 rounded mb-2">
+                    <code>https://ваша-компания.bitrix24.ru/rest/1/abc123xyz456/</code>
+                </div>
+                <small class="text-muted">
+                    Где <code>1</code> — ID пользователя, <code>abc123xyz456</code> — секретный токен.<br>
+                    <strong>Важно:</strong> Не добавляйте <code>crm.lead.add</code> в конец URL - это будет сделано автоматически!
+                </small>
             </div>
         </div>
     </div>

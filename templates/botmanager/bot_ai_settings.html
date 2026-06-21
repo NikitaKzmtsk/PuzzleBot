@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройки автоответчика - {{ bot.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">🤖 Настройки автоответчика</h1>
+            <p class="text-muted mb-0">{{ bot.name }}</p>
+        </div>
+        <div>
+            <a href="{% url 'knowledge_base_list' bot.id %}" class="btn btn-primary">
+                📚 База знаний
+            </a>
+            <a href="{% url 'ai_response_logs' bot.id %}" class="btn btn-secondary">
+                📋 Логи ответов
+            </a>
+            <a href="{% url 'bot_management' bot.id %}" class="btn btn-secondary">
+                ← Назад к боту
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Основные настройки -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">⚙️ Основные настройки</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="general">
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ general_form.auto_reply_enabled }}
+                                <label class="form-check-label" for="{{ general_form.auto_reply_enabled.id_for_label }}">
+                                    {{ general_form.auto_reply_enabled.label }}
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ general_form.response_mode.label }}</label>
+                            {{ general_form.response_mode }}
+                            <div class="form-text">
+                                <strong>База знаний:</strong> ответы только из базы знаний<br>
+                                <strong>Только LLM:</strong> генерация ответов ИИ<br>
+                                <strong>Гибридный:</strong> сначала база знаний, затем LLM
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ general_form.welcome_message.label }}</label>
+                            {{ general_form.welcome_message }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ general_form.default_reply.label }}</label>
+                            {{ general_form.default_reply }}
+                            <div class="form-text">Используется, если не найден подходящий ответ</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check form-switch">
+                                    {{ general_form.context_enabled }}
+                                    <label class="form-check-label" for="{{ general_form.context_enabled.id_for_label }}">
+                                        {{ general_form.context_enabled.label }}
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ general_form.max_history_messages.label }}</label>
+                                {{ general_form.max_history_messages }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ general_form.knowledge_confidence_threshold.label }}</label>
+                            {{ general_form.knowledge_confidence_threshold }}
+                            <div class="form-text">Минимальный уровень совпадения для использования ответа из базы знаний</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Сохранить настройки</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- LLM настройки -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">🧠 Настройки LLM</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="llm">
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ llm_form.llm_enabled }}
+                                <label class="form-check-label" for="{{ llm_form.llm_enabled.id_for_label }}">
+                                    {{ llm_form.llm_enabled.label }}
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ llm_form.llm_provider.label }}</label>
+                                {{ llm_form.llm_provider }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ llm_form.llm_model.label }}</label>
+                                {{ llm_form.llm_model }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ llm_form.llm_api_key.label }}</label>
+                            {{ llm_form.llm_api_key }}
+                        </div>
+
+                        <div class="mb-3" id="base_url_field">
+                            <label class="form-label">{{ llm_form.llm_base_url.label }}</label>
+                            {{ llm_form.llm_base_url }}
+                            <div class="form-text">Для Ollama: http://localhost:11434/v1</div>
+                        </div>
+
+                        <div class="mb-3" id="folder_id_field" style="display: none;">
+                            <label class="form-label">{{ llm_form.llm_folder_id.label }}</label>
+                            {{ llm_form.llm_folder_id }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ llm_form.llm_system_prompt.label }}</label>
+                            {{ llm_form.llm_system_prompt }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ llm_form.llm_max_tokens.label }}</label>
+                                {{ llm_form.llm_max_tokens }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ llm_form.llm_temperature.label }}</label>
+                                {{ llm_form.llm_temperature }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                {{ llm_form.fallback_to_llm }}
+                                <label class="form-check-label" for="{{ llm_form.fallback_to_llm.id_for_label }}">
+                                    {{ llm_form.fallback_to_llm.label }}
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Сохранить LLM настройки</button>
+                    </form>
+
+                    <hr>
+
+                    <!-- Тест LLM -->
+                    <h6>🧪 Тест LLM подключения</h6>
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" id="test_prompt" placeholder="Введите тестовое сообщение..." value="Привет! Как дела?">
+                        <button class="btn btn-outline-secondary" type="button" id="test_llm_btn">Тест</button>
+                    </div>
+                    <div id="test_result" class="alert alert-light" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">📊 Статистика ответов (7 дней)</h5>
+                </div>
+                <div class="card-body">
+                    {% if response_stats %}
+                    <div class="row">
+                        {% for stat in response_stats %}
+                        <div class="col-md-3 mb-3">
+                            <div class="border rounded p-3 text-center">
+                                <h3 class="mb-0">{{ stat.count }}</h3>
+                                <small class="text-muted">
+                                    {% if stat.response_source == 'knowledge_base' %}📚 База знаний
+                                    {% elif stat.response_source == 'llm' %}🧠 LLM
+                                    {% elif stat.response_source == 'default' %}💬 По умолчанию
+                                    {% else %}{{ stat.response_source }}{% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">Пока нет данных о ответах</p>
+                    {% endif %}
+                    
+                    <p class="mt-3 mb-0">
+                        <strong>Всего ответов:</strong> {{ total_responses }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Показываем/скрываем поля в зависимости от провайдера
+document.addEventListener('DOMContentLoaded', function() {
+    const providerSelect = document.getElementById('id_llm_provider');
+    const baseUrlField = document.getElementById('base_url_field');
+    const folderIdField = document.getElementById('folder_id_field');
+    
+    function updateFields() {
+        const value = providerSelect.value;
+        baseUrlField.style.display = value === 'custom' ? 'block' : 'none';
+        folderIdField.style.display = value === 'yandex' ? 'block' : 'none';
+    }
+    
+    providerSelect.addEventListener('change', updateFields);
+    updateFields();
+});
+
+// Тест LLM
+document.getElementById('test_llm_btn').addEventListener('click', function() {
+    const btn = this;
+    const resultDiv = document.getElementById('test_result');
+    const prompt = document.getElementById('test_prompt').value;
+    
+    btn.disabled = true;
+    btn.textContent = 'Тестирую...';
+    resultDiv.style.display = 'block';
+    resultDiv.className = 'alert alert-info';
+    resultDiv.textContent = 'Отправляю запрос...';
+    
+    fetch('{% url "test_llm_connection" bot.id %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: 'test_prompt=' + encodeURIComponent(prompt)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            resultDiv.className = 'alert alert-success';
+            resultDiv.innerHTML = `
+                <strong>✅ Ответ получен:</strong><br>
+                ${data.response}<br>
+                <small class="text-muted">Модель: ${data.model} | Токенов: ${data.tokens}</small>
+            `;
+        } else {
+            resultDiv.className = 'alert alert-danger';
+            resultDiv.textContent = '❌ Ошибка: ' + (data.error || 'Неизвестная ошибка');
+        }
+    })
+    .catch(error => {
+        resultDiv.className = 'alert alert-danger';
+        resultDiv.textContent = '❌ Ошибка сети: ' + error;
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.textContent = 'Тест';
+    });
+});
+</script>
+{% endblock %}

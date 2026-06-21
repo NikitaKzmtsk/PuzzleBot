@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+
+{% block title %}База знаний - {{ bot.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">📚 База знаний</h1>
+            <p class="text-muted mb-0">{{ bot.name }}</p>
+        </div>
+        <div>
+            <a href="{% url 'knowledge_base_create' bot.id %}" class="btn btn-primary">
+                ➕ Добавить запись
+            </a>
+            <a href="{% url 'bot_ai_settings' bot.id %}" class="btn btn-outline-secondary">
+                ⚙️ Настройки автоответчика
+            </a>
+            <a href="{% url 'bot_management' bot.id %}" class="btn btn-outline-dark">
+                ← Назад
+            </a>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4 g-3">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-card-body">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value">{{ total_items }}</div>
+                    <div class="stat-label">Всего записей</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-card-success">
+                <div class="stat-card-body">
+                    <div class="stat-icon">✅</div>
+                    <div class="stat-value">{{ active_items }}</div>
+                    <div class="stat-label">Активных</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-card-body">
+                    <div class="stat-icon">📁</div>
+                    <div class="stat-value">{{ categories.count }}</div>
+                    <div class="stat-label">Категорий</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-card-info">
+                <div class="stat-card-body">
+                    <button class="btn btn-test" data-bs-toggle="modal" data-bs-target="#testModal">
+                        🧪 Тест базы знаний
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<style>
+.stat-card {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(168, 85, 247, 0.05));
+    border: 2px solid rgba(139, 92, 246, 0.3);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.3);
+    border-color: rgba(139, 92, 246, 0.5);
+}
+
+.stat-card-success {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(34, 197, 94, 0.05));
+    border-color: rgba(34, 197, 94, 0.4);
+}
+
+.stat-card-success:hover {
+    box-shadow: 0 8px 24px rgba(34, 197, 94, 0.3);
+    border-color: rgba(34, 197, 94, 0.6);
+}
+
+.stat-card-info {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(59, 130, 246, 0.05));
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+.stat-card-info:hover {
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+    border-color: rgba(59, 130, 246, 0.6);
+}
+
+.stat-card-body {
+    padding: 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 140px;
+}
+
+.stat-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+.stat-value {
+    font-size: 48px;
+    font-weight: 700;
+    color: #e5e7eb;
+    line-height: 1;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.stat-label {
+    font-size: 14px;
+    color: #9ca3af;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-test {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border: none;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 16px;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+.btn-test:hover {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+    color: white;
+}
+
+.btn-test:active {
+    transform: translateY(0);
+}
+</style>
+
+    <!-- Фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="search" value="{{ search }}" placeholder="Поиск по вопросу или ключевым словам...">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="category">
+                        <option value="">Все категории</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" class="form-control" name="tags" value="{{ tags }}" placeholder="Фильтр по тегам">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary w-100">🔍 Найти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Список записей -->
+    <div class="card">
+        <div class="card-body p-0">
+            {% if items %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;">✓</th>
+                            <th>Вопрос / Тема</th>
+                            <th>Ключевые слова</th>
+                            <th style="width: 120px;">Категория</th>
+                            <th style="width: 80px;">Приоритет</th>
+                            <th style="width: 100px;">Использований</th>
+                            <th style="width: 140px;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr class="{% if not item.is_active %}table-secondary{% endif %}">
+                            <td>
+                                {% if item.is_active %}
+                                <span class="badge bg-success">✓</span>
+                                {% else %}
+                                <span class="badge bg-secondary">✗</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ item.question }}</strong>
+                                {% if item.exact_match %}
+                                <span class="badge bg-warning text-dark ms-1">Точное совпадение</span>
+                                {% endif %}
+                                {% if item.ab_test_enabled %}
+                                <span class="badge bg-info ms-1">A/B</span>
+                                {% endif %}
+                                {% if item.tags %}
+                                <br><small class="text-muted">Теги: {{ item.tags }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ item.keywords|truncatewords:10 }}</small>
+                            </td>
+                            <td>
+                                {% if item.category %}
+                                <span class="badge bg-secondary">{{ item.category.name }}</span>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ item.priority }}</td>
+                            <td>{{ item.use_count }}</td>
+                            <td>
+                                <a href="{% url 'knowledge_base_edit' bot.id item.id %}" class="btn btn-sm btn-outline-primary">
+                                    ✏️
+                                </a>
+                                <a href="{% url 'knowledge_base_delete' bot.id item.id %}" class="btn btn-sm btn-outline-danger">
+                                    🗑️
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <h4 class="text-muted">📭 База знаний пуста</h4>
+                <p class="text-muted">Добавьте первую запись, чтобы автоответчик мог отвечать на вопросы пользователей</p>
+                <a href="{% url 'knowledge_base_create' bot.id %}" class="btn btn-primary">➕ Добавить запись</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для тестирования -->
+<div class="modal fade" id="testModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🧪 Тест базы знаний</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Введите сообщение:</label>
+                    <input type="text" class="form-control" id="test_message" placeholder="Например: Сколько стоит?">
+                </div>
+                <div id="test_result" style="display: none;">
+                    <hr>
+                    <h6>Результат:</h6>
+                    <p id="test_response" class="border rounded p-3 bg-light"></p>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Источник: <strong id="test_source"></strong></small>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Совпало с: <strong id="test_matched"></strong></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" id="run_test_btn">Тестировать</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('run_test_btn').addEventListener('click', function() {
+    const message = document.getElementById('test_message').value;
+    if (!message) return;
+    
+    fetch('{% url "knowledge_base_test" bot.id %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: 'test_message=' + encodeURIComponent(message)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('test_result').style.display = 'block';
+        document.getElementById('test_response').textContent = data.response || 'Нет ответа';
+        
+        const sourceLabels = {
+            'knowledge_base': '📚 База знаний',
+            'llm': '🧠 LLM',
+            'default': '💬 По умолчанию'
+        };
+        document.getElementById('test_source').textContent = sourceLabels[data.source] || data.source;
+        document.getElementById('test_matched').textContent = data.matched_question || '—';
+    });
+});
+</script>
+{% endblock %}

@@ -1,5 +1,5 @@
 from django import forms
-from .models import Post, Button, Scenario, ScenarioStep
+from .models import Post, PostMedia, Button, Scenario, ScenarioStep
 from botmanager.models import TelegramBot
 
 class PostForm(forms.ModelForm):
@@ -8,28 +8,33 @@ class PostForm(forms.ModelForm):
         super(PostForm, self).__init__(*args, **kwargs)
         if user:
             self.fields['bot'].queryset = TelegramBot.objects.filter(owner=user)
-        self.fields['video'].widget.attrs['accept'] = 'video/mp4,video/*'
     
     class Meta:
         model = Post
-        fields = ['bot', 'title', 'content', 'post_type', 'image', 'video', 'document', 'prevent_forwarding']
+        fields = ['bot', 'title', 'content', 'prevent_forwarding']
         widgets = {
             'content': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
             'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'post_type': forms.Select(attrs={'class': 'form-control'}),
             'bot': forms.Select(attrs={'class': 'form-control'}),
         }
 
 class ButtonForm(forms.ModelForm):
     class Meta:
         model = Button
-        fields = ['button_type', 'text', 'url', 'payment_amount', 'order']
+        fields = ['button_type', 'text', 'url', 'payment_amount', 'payment_currency', 'payment_description', 'order']
         widgets = {
-            'button_type': forms.Select(attrs={'class': 'form-control'}),
-            'text': forms.TextInput(attrs={'class': 'form-control'}),
-            'url': forms.URLInput(attrs={'class': 'form-control'}),
-            'payment_amount': forms.NumberInput(attrs={'class': 'form-control'}),
-            'order': forms.NumberInput(attrs={'class': 'form-control'}),
+            'button_type': forms.Select(attrs={'class': 'form-control', 'onchange': 'toggleButtonFields(this)'}),
+            'text': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Текст кнопки'}),
+            'url': forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://example.com'}),
+            'payment_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '100.00', 'step': '0.01', 'min': '1'}),
+            'payment_currency': forms.Select(attrs={'class': 'form-control'}),
+            'payment_description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Описание товара/услуги'}),
+            'order': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+        labels = {
+            'payment_amount': 'Сумма',
+            'payment_currency': 'Валюта',
+            'payment_description': 'Описание платежа',
         }
 
 ButtonFormSet = forms.inlineformset_factory(

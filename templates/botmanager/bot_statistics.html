@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Статистика {{ bot.name }} — Puzzlebot{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="dashboard-header mb-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <h1><i class="fas fa-chart-line me-2"></i>Статистика: {{ bot.name }}</h1>
+                <p class="mb-0">Аналитика и метрики за {{ days }} дней</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'bot_management' bot.id %}" class="btn btn-secondary">
+                    <i class="fas fa-cog me-2"></i>Настройки бота
+                </a>
+                <a href="{% url 'recalculate_stats' bot.id %}?days={{ days }}" class="btn btn-primary">
+                    <i class="fas fa-sync-alt me-2"></i>Пересчитать
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Period selector -->
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+        <a href="?days=7" class="btn btn-sm {% if days == 7 %}btn-primary{% else %}btn-secondary{% endif %}">7 дней</a>
+        <a href="?days=14" class="btn btn-sm {% if days == 14 %}btn-primary{% else %}btn-secondary{% endif %}">14 дней</a>
+        <a href="?days=30" class="btn btn-sm {% if days == 30 %}btn-primary{% else %}btn-secondary{% endif %}">30 дней</a>
+        <a href="?days=60" class="btn btn-sm {% if days == 60 %}btn-primary{% else %}btn-secondary{% endif %}">60 дней</a>
+        <a href="?days=90" class="btn btn-sm {% if days == 90 %}btn-primary{% else %}btn-secondary{% endif %}">90 дней</a>
+    </div>
+    
+    <!-- Stats cards -->
+    <div class="row g-4 mb-4">
+        <!-- Total users -->
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-box">
+                <div class="icon">👥</div>
+                <div class="value">{{ stats.total_users }}</div>
+                <div class="label">Всего подписчиков</div>
+                <div class="mt-2" style="color: #10b981; font-size: 0.9rem;">
+                    <i class="fas fa-arrow-up me-1"></i>+{{ stats.new_users_period }} за период
+                </div>
+            </div>
+        </div>
+        
+        <!-- Reactions -->
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-box">
+                <div class="icon">👍</div>
+                <div class="value">{{ stats.total_reactions }}</div>
+                <div class="label">Реакций за период</div>
+                <div class="mt-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                    В среднем {{ stats.total_reactions|floatformat:0|default:"0" }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Payments -->
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-box">
+                <div class="icon">💳</div>
+                <div class="value">{{ stats.total_payments }}</div>
+                <div class="label">Платежей за период</div>
+                <div class="mt-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                    {% if stats.total_payments > 0 %}
+                    Есть платежи
+                    {% else %}
+                    Платежей пока нет
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Revenue -->
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-box">
+                <div class="icon">💰</div>
+                <div class="value">{{ stats.total_revenue|floatformat:0 }}⭐</div>
+                <div class="label">Доход за период</div>
+                <div class="mt-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                    {{ stats.total_payments }} платежей
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts -->
+    <div class="row g-4 mb-4">
+        <!-- Users growth chart -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-chart-line me-2"></i>Рост подписчиков
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 280px;">
+                        <canvas id="usersChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Reactions chart -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-thumbs-up me-2"></i>Реакции по дням
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 280px;">
+                        <canvas id="reactionsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <!-- Revenue chart -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-money-bill-wave me-2"></i>Доход по дням
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 280px;">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick stats -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="fas fa-tachometer-alt me-2"></i>Быстрая статистика
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-3">
+                        <div class="d-flex justify-content-between align-items-center pb-3" style="border-bottom: 1px solid var(--card-border);">
+                            <span style="color: var(--text-secondary);">Среднее реакций/день:</span>
+                            <strong style="color: var(--primary-light); font-size: 1.1rem;">
+                                {% if stats.total_reactions > 0 and days > 0 %}
+                                {{ stats.total_reactions|floatformat:1 }}
+                                {% else %}
+                                0
+                                {% endif %}
+                            </strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pb-3" style="border-bottom: 1px solid var(--card-border);">
+                            <span style="color: var(--text-secondary);">Средний доход/день:</span>
+                            <strong style="color: var(--primary-light); font-size: 1.1rem;">
+                                {% if days > 0 %}
+                                {{ stats.total_revenue|floatformat:0 }} ⭐
+                                {% else %}
+                                0 ⭐
+                                {% endif %}
+                            </strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pb-3" style="border-bottom: 1px solid var(--card-border);">
+                            <span style="color: var(--text-secondary);">Всего реакций:</span>
+                            <strong style="color: var(--primary-light); font-size: 1.1rem;">{{ stats.total_reactions }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span style="color: var(--text-secondary);">Активных ботов:</span>
+                            <strong style="color: var(--primary-light); font-size: 1.1rem;">1</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Posts statistics -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-file-alt me-2"></i>Статистика по постам
+                </div>
+                <div class="card-body">
+                    {% if posts_stats %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Пост</th>
+                                    <th>Тип</th>
+                                    <th>Реакции</th>
+                                    <th>Защита от пересылки</th>
+                                    <th>Дата создания</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for post in posts_stats %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'post_edit' post.id %}">
+                                            {{ post.title }}
+                                        </a>
+                                    </td>
+                                    <td>{{ post.type }}</td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ post.reactions }}</span>
+                                    </td>
+                                    <td>
+                                        {% if post.prevent_forwarding %}
+                                        <span class="badge bg-success"><i class="fas fa-check me-1"></i>Включена</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Выключена</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ post.created_at|date:"d.m.Y H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-file-alt"></i>
+                        <p>Постов пока нет</p>
+                        <a href="{% url 'post_create' %}" class="btn btn-primary">Создать пост</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<script>
+// Настройки темы для графиков
+Chart.defaults.color = '#a78bfa';
+Chart.defaults.borderColor = 'rgba(139, 92, 246, 0.1)';
+
+// Users growth chart
+const usersCtx = document.getElementById('usersChart').getContext('2d');
+const usersChart = new Chart(usersCtx, {
+    type: 'line',
+    data: {
+        labels: {{ users_growth.labels|safe }},
+        datasets: [
+            {
+                label: 'Всего подписчиков',
+                data: {{ users_growth.total_users|safe }},
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 2
+            },
+            {
+                label: 'Новых за день',
+                data: {{ users_growth.new_users|safe }},
+                borderColor: '#22c55e',
+                backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                fill: false,
+                tension: 0.4,
+                borderWidth: 2
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    usePointStyle: true,
+                    font: {
+                        size: 12
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: 'rgba(139, 92, 246, 0.05)'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Reactions chart
+const reactionsCtx = document.getElementById('reactionsChart').getContext('2d');
+const reactionsChart = new Chart(reactionsCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ reactions.labels|safe }},
+        datasets: [{
+            label: 'Реакции',
+            data: {{ reactions.reactions|safe }},
+            backgroundColor: 'rgba(192, 38, 211, 0.6)',
+            borderColor: '#c026d3',
+            borderWidth: 1,
+            borderRadius: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                grid: {
+                    color: 'rgba(139, 92, 246, 0.05)'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+// Revenue chart
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+const revenueChart = new Chart(revenueCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ revenue.labels|safe }},
+        datasets: [{
+            label: 'Доход (⭐)',
+            data: {{ revenue.revenue|safe }},
+            backgroundColor: 'rgba(34, 197, 94, 0.6)',
+            borderColor: '#22c55e',
+            borderWidth: 1,
+            borderRadius: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    usePointStyle: true,
+                    font: {
+                        size: 12
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: 'Сумма (₽)',
+                    color: '#a78bfa'
+                },
+                grid: {
+                    color: 'rgba(139, 92, 246, 0.05)'
+                }
+            },
+            x: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

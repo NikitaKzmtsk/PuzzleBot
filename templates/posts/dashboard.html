@@ -1,179 +1,216 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="pb-hero">
+<!-- Header -->
+<div class="dashboard-header">
     <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
         <div>
-            <p class="text-uppercase text-muted fw-semibold mb-1">Добро пожаловать</p>
+            <p class="text-uppercase text-muted fw-semibold mb-1" style="font-size: 0.85rem; letter-spacing: 1px;">ДОБРО ПОЖАЛОВАТЬ</p>
             <h1 class="mb-2">{{ user.username }}</h1>
-            <p class="mb-0 text-muted">Управляйте ботами, постами и сценариями в одном месте.</p>
+            <p class="mb-0">Управляйте ботами, постами и сценариями в одном месте.</p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{% url 'post_create' %}" class="pb-btn-primary"><i class="fas fa-plus me-2"></i>Новый пост</a>
-            <a href="{% url 'scenario_create' %}" class="pb-btn-ghost px-4 py-2"><i class="fas fa-route me-2"></i>Сценарий</a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'post_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Новый пост
+            </a>
+            <a href="{% url 'scenario_create' %}" class="btn btn-secondary">
+                <i class="fas fa-route me-2"></i>Сценарий
+            </a>
         </div>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="pb-stat-card">
-            <p class="text-muted mb-1">Ботов</p>
-            <div class="pb-stat-value">{{ bots|length }}</div>
+<!-- Общая статистика -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-box">
+            <div class="icon">🤖</div>
+            <div class="value">{{ summary.bots_count }}</div>
+            <div class="label">Ботов</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="pb-stat-card">
-            <p class="text-muted mb-1">Постов</p>
-            <div class="pb-stat-value">{{ posts|length }}</div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-box">
+            <div class="icon">👥</div>
+            <div class="value">{{ summary.total_users }}</div>
+            <div class="label">Подписчиков</div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="pb-stat-card">
-            <p class="text-muted mb-1">Сценариев</p>
-            <div class="pb-stat-value">{{ scenarios|length }}</div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-box">
+            <div class="icon">👍</div>
+            <div class="value">{{ summary.total_reactions }}</div>
+            <div class="label">Реакций</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-box">
+            <div class="icon">💰</div>
+            <div class="value">{{ summary.total_revenue|floatformat:0 }}⭐</div>
+            <div class="label">{{ summary.total_payments }} платежей</div>
         </div>
     </div>
 </div>
 
 <!-- Боты -->
-<div class="row mb-4">
-    <div class="col-md-12">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="mb-0">Ваши боты</h3>
-            <a href="{% url 'bot_create' %}" class="pb-btn-primary">
-                <i class="fas fa-plus me-2"></i>Создать бота
-            </a>
-        </div>
-        {% if bots %}
-            <div class="row">
-            {% for bot in bots %}
-                <div class="col-md-4 mb-3">
-                    <div class="pb-card h-100 p-4">
-                        <div class="d-flex justify-content-between">
-                            <h5 class="mb-1">{{ bot.name }}</h5>
-                            <span class="badge bg-{% if bot.is_active %}success{% else %}secondary{% endif %}">
-                                {{ bot.is_active|yesno:"Активен,Выключен" }}
-                            </span>
-                        </div>
-                        <p class="text-muted small mb-3">Токен: {{ bot.token|truncatechars:20 }}</p>
-                        <a href="{% url 'bot_management' bot.id %}" class="btn btn-outline-light btn-sm">Управление</a>
+<div class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">Ваши боты</h2>
+        <a href="{% url 'bot_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Создать бота
+        </a>
+    </div>
+    
+    {% if bots %}
+        <div class="row g-4">
+        {% for bot in bots %}
+            <div class="col-lg-4 col-md-6">
+                <div class="bot-card">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h3 class="mb-0">{{ bot.name }}</h3>
+                        <span class="badge bg-{% if bot.is_active %}success{% else %}secondary{% endif %}">
+                            {{ bot.is_active|yesno:"Активен,Выключен" }}
+                        </span>
+                    </div>
+                    <p class="bot-token mb-3">{{ bot.token|truncatechars:25 }}</p>
+                    <div class="btn-group">
+                        <a href="{% url 'bot_management' bot.id %}" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-cog me-1"></i>Управление
+                        </a>
+                        <a href="{% url 'bot_statistics' bot.id %}" class="btn btn-sm btn-primary">
+                            <i class="fas fa-chart-bar me-1"></i>Статистика
+                        </a>
                     </div>
                 </div>
-            {% endfor %}
             </div>
-        {% else %}
-            <div class="alert alert-warning pb-card-soft">
-                <p class="mb-0">У вас пока нет ботов. <a href="{% url 'bot_create' %}">Создайте первого</a>!</p>
+        {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state card">
+            <div class="card-body">
+                <i class="fas fa-robot"></i>
+                <p>У вас пока нет ботов</p>
+                <a href="{% url 'bot_create' %}" class="btn btn-primary">Создать первого бота</a>
             </div>
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 </div>
 
 <!-- Посты и сценарии -->
-<div class="row">
+<div class="row g-4">
     <!-- Посты -->
-    <div class="col-md-6">
+    <div class="col-lg-6">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3>Мои посты</h3>
-            <a href="{% url 'post_create' %}" class="btn btn-outline-light btn-sm">
-                <i class="fas fa-plus"></i> Новый пост
+            <h2 class="section-title mb-0">Мои посты</h2>
+            <a href="{% url 'post_create' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus me-1"></i>Новый
             </a>
         </div>
         
         {% if posts %}
             {% for post in posts %}
-            <div class="pb-card mb-3 p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="flex-grow-1">
                             <h5 class="mb-1">{{ post.title }}</h5>
-                            <p class="text-muted">Бот: {{ post.bot.name }}</p>
-                            <p class="text-muted">{{ post.content|truncatewords:10 }}</p>
-                            <span class="badge bg-secondary">{{ post.get_post_type_display }}</span>
-                            {% if post.prevent_forwarding %}
-                            <span class="badge bg-warning">Защита от пересылки</span>
-                            {% endif %}
-                            {% if post.buttons.exists %}
-                            <span class="badge bg-info">{{ post.buttons.count }} кнопок</span>
-                            {% endif %}
+                            <p class="text-muted mb-2" style="font-size: 0.9rem;">Бот: {{ post.bot.name }}</p>
                         </div>
                         <div class="btn-group">
-                            <a href="{% url 'post_edit' post.pk %}" class="btn btn-sm btn-outline-light">
+                            <a href="{% url 'post_edit' post.pk %}" class="btn btn-sm btn-secondary" title="Редактировать">
                                 <i class="fas fa-edit"></i>
                             </a>
-                            <a href="{% url 'send_post' post.pk %}" class="btn btn-sm btn-outline-success">
+                            <a href="{% url 'send_post' post.pk %}" class="btn btn-sm btn-success" title="Отправить">
                                 <i class="fas fa-paper-plane"></i>
+                            </a>
+                            <a href="{% url 'post_delete' post.pk %}" class="btn btn-sm btn-danger" title="Удалить" onclick="return confirm('Вы уверены, что хотите удалить этот пост?')">
+                                <i class="fas fa-trash"></i>
                             </a>
                         </div>
                     </div>
-                    <div class="mt-2">
-                        <small class="text-muted">Создан: {{ post.created_at|date:"d.m.Y H:i" }}</small>
+                    <p class="text-muted mb-2" style="font-size: 0.95rem;">{{ post.content|truncatewords:15 }}</p>
+                    <div class="d-flex gap-2 flex-wrap mb-2">
+                        <span class="badge bg-secondary">{{ post.get_post_type_display }}</span>
+                        {% if post.prevent_forwarding %}
+                        <span class="badge bg-warning">🔒 Защита</span>
+                        {% endif %}
+                        {% if post.buttons.exists %}
+                        <span class="badge bg-info">{{ post.buttons.count }} кнопок</span>
+                        {% endif %}
                     </div>
+                    <small class="text-muted">{{ post.created_at|date:"d.m.Y H:i" }}</small>
+                </div>
             </div>
             {% endfor %}
         {% else %}
-            <div class="pb-card-soft text-center p-4">
-                <p class="text-muted mb-2">Пока нет постов</p>
-                <a href="{% url 'post_create' %}" class="pb-btn-primary">Создать первый пост</a>
+            <div class="empty-state card">
+                <div class="card-body">
+                    <i class="fas fa-file-alt"></i>
+                    <p>Пока нет постов</p>
+                    <a href="{% url 'post_create' %}" class="btn btn-primary">Создать первый пост</a>
                 </div>
+            </div>
         {% endif %}
     </div>
     
     <!-- Сценарии -->
-    <div class="col-md-6">
+    <div class="col-lg-6">
         <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3>Сценарии</h3>
-            <a href="{% url 'scenario_create' %}" class="btn btn-primary">
-                <i class="fas fa-plus"></i> Создать сценарий
+            <h2 class="section-title mb-0">Сценарии</h2>
+            <a href="{% url 'scenario_create' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus me-1"></i>Новый
             </a>
         </div>
         
         {% if scenarios %}
             {% for scenario in scenarios %}
-            <div class="pb-card mb-3 p-4">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="flex-grow-1">
                             <h5 class="mb-1">{{ scenario.name }}</h5>
-                            <p class="text-muted mb-2">{{ scenario.description|truncatewords:10 }}</p>
-                            <p class="text-muted mb-2">Бот: {{ scenario.bot.name }}</p>
-                            <div class="mb-2">
-                                <span class="badge bg-{% if scenario.is_active %}success{% else %}secondary{% endif %}">
-                                    {{ scenario.is_active|yesno:"Активен,Неактивен" }}
-                                </span>
-                                <span class="badge bg-info">{{ scenario.steps_count }} шагов</span>
-                                {% if scenario.pending_deliveries %}
-                                <span class="badge bg-warning text-dark">
-                                    {{ scenario.pending_deliveries }} в очереди
-                                </span>
-                                {% endif %}
-                            </div>
-                            <small class="text-muted">
-                                Последняя отправка:
-                                {% if scenario.last_sent %}
-                                    {{ scenario.last_sent|date:"d.m.Y H:i" }}
-                                {% else %}
-                                    —
-                                {% endif %}
-                            </small>
+                            <p class="text-muted mb-2" style="font-size: 0.9rem;">{{ scenario.description|truncatewords:10 }}</p>
+                            <p class="text-muted mb-2" style="font-size: 0.9rem;">Бот: {{ scenario.bot.name }}</p>
                         </div>
                         <div class="btn-group">
-                            <a href="{% url 'scenario_start' scenario.pk %}" class="btn btn-outline-success btn-sm">
-                                <i class="fas fa-play"></i> Запустить
+                            <a href="{% url 'scenario_start' scenario.pk %}" class="btn btn-sm btn-success" title="Запустить">
+                                <i class="fas fa-play"></i>
                             </a>
-                            <a href="{% url 'scenario_edit' scenario.pk %}" class="btn btn-outline-light btn-sm">
+                            <a href="{% url 'scenario_edit' scenario.pk %}" class="btn btn-sm btn-secondary" title="Редактировать">
                                 <i class="fas fa-edit"></i>
                             </a>
-                            <a href="{% url 'scenario_delete' scenario.pk %}" class="btn btn-outline-danger btn-sm">
+                            <a href="{% url 'scenario_delete' scenario.pk %}" class="btn btn-sm btn-danger" title="Удалить">
                                 <i class="fas fa-trash"></i>
                             </a>
                         </div>
                     </div>
+                    <div class="d-flex gap-2 flex-wrap mb-2">
+                        <span class="badge bg-{% if scenario.is_active %}success{% else %}secondary{% endif %}">
+                            {{ scenario.is_active|yesno:"Активен,Неактивен" }}
+                        </span>
+                        <span class="badge bg-info">{{ scenario.steps_count }} шагов</span>
+                        {% if scenario.pending_deliveries %}
+                        <span class="badge bg-warning">{{ scenario.pending_deliveries }} в очереди</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">
+                        Последняя отправка:
+                        {% if scenario.last_sent %}
+                            {{ scenario.last_sent|date:"d.m.Y H:i" }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </small>
+                </div>
             </div>
             {% endfor %}
         {% else %}
-            <div class="pb-card-soft text-center p-4">
-                <p class="text-muted mb-2">Пока нет сценариев</p>
-                <a href="{% url 'scenario_create' %}" class="pb-btn-primary">Создать первый сценарий</a>
+            <div class="empty-state card">
+                <div class="card-body">
+                    <i class="fas fa-route"></i>
+                    <p>Пока нет сценариев</p>
+                    <a href="{% url 'scenario_create' %}" class="btn btn-primary">Создать первый сценарий</a>
+                </div>
             </div>
         {% endif %}
     </div>

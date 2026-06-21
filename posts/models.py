@@ -4,20 +4,9 @@ from django.db import models
 from botmanager.models import TelegramBot, BotUser
 
 class Post(models.Model):
-    POST_TYPES = [
-        ('text', 'Текст'),
-        ('image', 'Изображение'),
-        ('video', 'Видео'),
-        ('document', 'Документ'),
-    ]
-    
     bot = models.ForeignKey(TelegramBot, on_delete=models.CASCADE, verbose_name="Бот")
     title = models.CharField(max_length=200, verbose_name="Заголовок")
     content = models.TextField(verbose_name="Содержание")
-    post_type = models.CharField(max_length=10, choices=POST_TYPES, default='text', verbose_name="Тип поста")
-    image = models.ImageField(upload_to='posts/images/', blank=True, null=True, verbose_name="Изображение")
-    video = models.FileField(upload_to='posts/videos/', blank=True, null=True, verbose_name="Видео")
-    document = models.FileField(upload_to='posts/documents/', blank=True, null=True, verbose_name="Документ")
     prevent_forwarding = models.BooleanField(default=False, verbose_name="Запретить пересылку")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
     
@@ -28,6 +17,30 @@ class Post(models.Model):
         verbose_name = "Пост"
         verbose_name_plural = "Посты"
 
+
+class PostMedia(models.Model):
+    """Медиа-файлы для поста (до 10 файлов)"""
+    MEDIA_TYPES = [
+        ('image', 'Изображение'),
+        ('video', 'Видео'),
+        ('document', 'Документ'),
+    ]
+    
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='media_files', verbose_name="Пост")
+    media_type = models.CharField(max_length=10, choices=MEDIA_TYPES, verbose_name="Тип медиа")
+    file = models.FileField(upload_to='posts/media/', verbose_name="Файл")
+    telegram_file_id = models.CharField(max_length=255, blank=True, null=True, verbose_name="Telegram File ID")
+    order = models.IntegerField(default=0, verbose_name="Порядок")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+    
+    class Meta:
+        ordering = ['order']
+        verbose_name = "Медиа файл"
+        verbose_name_plural = "Медиа файлы"
+    
+    def __str__(self):
+        return f"{self.get_media_type_display()} для {self.post.title}"
+
 class Button(models.Model):
     BUTTON_TYPES = [
         ('reaction', 'Реакция'),
@@ -35,11 +48,21 @@ class Button(models.Model):
         ('payment', 'Платеж'),
     ]
     
+    CURRENCY_CHOICES = [
+        ('XTR', '⭐ Telegram Stars'),
+    ]
+    
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='buttons', verbose_name="Пост")
     button_type = models.CharField(max_length=10, choices=BUTTON_TYPES, verbose_name="Тип кнопки")
     text = models.CharField(max_length=50, verbose_name="Текст кнопки")
     url = models.URLField(blank=True, null=True, verbose_name="URL")
+    
+    # Поля для платежей
     payment_amount = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, verbose_name="Сумма платежа")
+    payment_currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='XTR', verbose_name="Валюта")
+    payment_description = models.CharField(max_length=255, blank=True, verbose_name="Описание платежа")
+    payment_payload = models.CharField(max_length=128, blank=True, verbose_name="Payload (идентификатор)")
+    
     order = models.IntegerField(default=0, verbose_name="Порядок")
     
     class Meta:
@@ -49,6 +72,23 @@ class Button(models.Model):
     
     def __str__(self):
         return f"{self.text} ({self.get_button_type_display()})"
+    
+    def get_amount_for_telegram(self):
+        """
+        Возвращает сумму для Telegram API.
+        
+        Для обычных валют (RUB, USD, EUR и т.д.) — в минимальных единицах (копейки/центы).
+        Для Telegram Stars (XTR) — напрямую в Stars (без умножения на 100).
+        """
+        if not self.payment_amount:
+            return 0
+        
+        # Telegram Stars указываются напрямую, без умножения
+        if self.payment_currency == 'XTR':
+            return int(self.payment_amount)
+        
+        # Остальные валюты — в копейках/центах
+        return int(self.payment_amount * 100)
 
 
 class Reaction(models.Model):
@@ -63,6 +103,43 @@ class Reaction(models.Model):
 
     def __str__(self):
         return f"{self.bot_user} -> {self.button}"
+
+
+class Payment(models.Model):
+    """Модель для отслеживания платежей"""
+    
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Ожидает оплаты'
+        COMPLETED = 'completed', 'Оплачен'
+        FAILED = 'failed', 'Ошибка'
+        REFUNDED = 'refunded', 'Возврат'
+    
+    button = models.ForeignKey(Button, on_delete=models.SET_NULL, null=True, related_name='payments', verbose_name="Кнопка")
+    bot_user = models.ForeignKey(BotUser, on_delete=models.CASCADE, related_name='payments', verbose_name="Пользователь")
+    
+    # Данные платежа
+    amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Сумма")
+    currency = models.CharField(max_length=3, verbose_name="Валюта")
+    
+    # Telegram данные
+    telegram_payment_charge_id = models.CharField(max_length=255, blank=True, verbose_name="Telegram Charge ID")
+    provider_payment_charge_id = models.CharField(max_length=255, blank=True, verbose_name="Provider Charge ID")
+    invoice_payload = models.CharField(max_length=128, verbose_name="Invoice Payload")
+    
+    # Статус
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, verbose_name="Статус")
+    
+    # Метаданные
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
+    completed_at = models.DateTimeField(blank=True, null=True, verbose_name="Завершён")
+    
+    class Meta:
+        verbose_name = "Платёж"
+        verbose_name_plural = "Платежи"
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"#{self.pk} - {self.amount} {self.currency} ({self.get_status_display()})"
 
 class Scenario(models.Model):
     bot = models.ForeignKey(TelegramBot, on_delete=models.CASCADE, verbose_name="Бот")

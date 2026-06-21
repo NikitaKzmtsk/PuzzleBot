@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>👥 Пользователи бота: {{ bot.name }}</h2>
+    <a href="{% url 'bot_management' bot.id %}" class="btn btn-secondary">← Назад</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <strong>Всего пользователей: {{ users.count }}</strong>
+    </div>
+    <div class="card-body">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Telegram ID</th>
+                        <th>Username</th>
+                        <th>Имя</th>
+                        <th>Последняя активность</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.pk }}</td>
+                        <td><code>{{ user.telegram_id }}</code></td>
+                        <td>{% if user.username %}@{{ user.username }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                        <td>{{ user.first_name }} {{ user.last_name }}</td>
+                        <td>{{ user.last_activity|date:"d.m.Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'bot_user_delete' bot.id user.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i> Удалить
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p class="mb-0">Пользователей пока нет. Они появятся после того, как напишут боту /start</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

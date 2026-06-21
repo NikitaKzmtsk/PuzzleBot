@@ -11,6 +11,11 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 from pathlib import Path
+import os
+from dotenv import load_dotenv
+
+# Загружаем переменные из .env файла
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,10 +25,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-your-secret-key-here'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-your-secret-key-here')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = ['127.0.0.1',
     'localhost',
@@ -130,6 +135,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -178,3 +184,19 @@ SCENARIO_WORKER_INTERVAL = 60  # seconds between checks
 SCENARIO_WORKER_BATCH_SIZE = 50  # how many deliveries per iteration
 SCENARIO_WORKER_COMMANDS = {'runserver'}  # auto-start only for these commands
 SCENARIO_WORKER_PURGE_PENDING = True  # очищать старые незавершённые задачи перед новым запуском
+
+# ============================================
+# LLM API KEYS (для умного автоответчика)
+# ============================================
+# Храните API ключи здесь или в переменных окружения (.env файл)
+# Для продакшена используйте переменные окружения!
+
+import os
+
+# Groq API Key
+GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
+
+# Если в будущем добавите другие провайдеры:
+# OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
+# DEEPSEEK_API_KEY = os.getenv('DEEPSEEK_API_KEY', '')
+# YANDEX_API_KEY = os.getenv('YANDEX_API_KEY', '')

@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Логи ответов - {{ bot.name }}{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="dashboard-header mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h1><i class="fas fa-clipboard-list me-2"></i>Логи ответов</h1>
+            <p class="mb-0">Автоответчик бота {{ bot.name }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'bot_ai_settings' bot.id %}" class="btn btn-secondary">
+                <i class="fas fa-cog me-2"></i>Настройки
+            </a>
+            <a href="{% url 'bot_management' bot.id %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Назад
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Логи -->
+<div class="card">
+    <div class="card-header">
+        <i class="fas fa-list me-2"></i>История ответов
+    </div>
+    <div class="card-body p-0">
+        {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 150px;">Дата</th>
+                        <th style="width: 120px;">Пользователь</th>
+                        <th style="width: 100px;">Источник</th>
+                        <th>Сообщение</th>
+                        <th>Ответ</th>
+                        <th style="width: 80px;">Увер.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>
+                            <small style="color: var(--text-secondary);">{{ log.created_at|date:"d.m.Y H:i" }}</small>
+                        </td>
+                        <td>
+                            <small style="color: var(--text-primary);">{{ log.bot_user.first_name|default:log.bot_user.telegram_id }}</small>
+                        </td>
+                        <td>
+                            {% if log.response_source == 'knowledge_base' %}
+                            <span class="badge bg-success">📚 База</span>
+                            {% elif log.response_source == 'llm' %}
+                            <span class="badge bg-info">🧠 LLM</span>
+                            {% elif log.response_source == 'default' %}
+                            <span class="badge bg-secondary">💬 Дефолт</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ log.response_source }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small style="color: var(--text-secondary);">{{ log.user_message|truncatechars:100 }}</small>
+                        </td>
+                        <td>
+                            <small style="color: var(--text-secondary);">{{ log.bot_response|truncatechars:150 }}</small>
+                        </td>
+                        <td>
+                            {% if log.confidence_score %}
+                            <small style="color: var(--text-primary);">{{ log.confidence_score|floatformat:0 }}%</small>
+                            {% else %}
+                            <small style="color: var(--text-muted);">—</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Пагинация -->
+        {% if logs.has_other_pages %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-center">
+                    {% if logs.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ logs.previous_page_number }}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item disabled">
+                        <span class="page-link">{{ logs.number }} из {{ logs.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if logs.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ logs.next_page_number }}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <p>Логи пусты</p>
+            <small style="color: var(--text-muted);">
+                Пока нет записей о ответах автоответчика
+            </small>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
